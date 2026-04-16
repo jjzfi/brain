@@ -1,16 +1,32 @@
+```python
 import os
+import uuid
 import numpy as np
 from flask import Flask, render_template, request
 from tensorflow.keras.models import load_model
 from tensorflow.keras.preprocessing import image
 
+# 🔹 تهيئة التطبيق
 app = Flask(__name__)
 
-# 🔹 تحميل الموديل
+# 🔹 إعداد مجلد الرفع
+UPLOAD_FOLDER = 'static'
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+
+# 🔹 أنواع الملفات المسموحة
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
+
+# 🔹 تحميل الموديل مرة واحدة فقط
 model = load_model("cnn_brain_model.keras")
 
-# 🔹 أسماء الكلاسات (نفس التدريب)
+# 🔹 أسماء الكلاسات
 class_names = ['glioma', 'meningioma', 'pituitary', 'notumor']
+
+
+# 🔹 التحقق من نوع الملف
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
 
 # 🔹 التنبؤ
 def predict(img_path):
@@ -20,9 +36,10 @@ def predict(img_path):
 
     predictions = model.predict(img_array)
     predicted_class = class_names[np.argmax(predictions)]
-    confidence = np.max(predictions)
+    confidence = float(np.max(predictions))
 
     return predicted_class, confidence
+
 
 # 🔹 الصفحة الرئيسية
 @app.route('/', methods=['GET', 'POST'])
@@ -32,12 +49,17 @@ def index():
     img_path = None
 
     if request.method == 'POST':
-        file = request.files['file']
+        file = request.files.get('file')
 
-        if file:
-            filepath = os.path.join('static', file.filename)
+        if file and allowed_file(file.filename):
+            # 🔹 إنشاء اسم عشوائي للصورة (لتجنب التكرار)
+            filename = str(uuid.uuid4()) + "_" + file.filename
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+
+            # 🔹 حفظ الصورة
             file.save(filepath)
 
+            # 🔹 التنبؤ
             result, confidence = predict(filepath)
             img_path = filepath
 
@@ -46,5 +68,7 @@ def index():
                            confidence=confidence,
                            img_path=img_path)
 
+
+# 🔥 تشغيل على السيرفر
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8000)
