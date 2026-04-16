@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Brain Tumor AI</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="overlay"></div>
+
+<div class="container">
+    <h1>?? Brain Tumor AI Detection</h1>
+    <p class="subtitle">Upload MRI scan to analyze tumor type using AI</p>
+
+    <form method="POST" enctype="multipart/form-data" class="upload-box">
+        <input type="file" name="file" required>
+        <button type="submit">Analyze</button>
+    </form>
+
+    {% if img_path %}
+    <div class="result-card">
+
+        <img src="{{ img_path }}" class="preview">
+
+        <div class="result-text">
+            <h2 class="
+                {% if result == 'notumor' %}
+                    safe
+                {% else %}
+                    danger
+                {% endif %}
+            ">
+                {{ result }}
+            </h2>
+
+            <p>Confidence: {{ (confidence * 100) | round(2) }}%</p>
+        </div>
+
+    </div>
+    {% endif %}
+</div>
+
+</body>
+</html>
